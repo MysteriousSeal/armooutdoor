@@ -9,6 +9,19 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
 {
+    /**
+     * The weight a product photo may arrive at, in kilobytes, whichever slot
+     * it lands in. Named once because the cover, the gallery and a variant's
+     * photos go through the same pipeline afterwards: three numbers side by
+     * side would drift, and a cover refused where a gallery photo passes
+     * reads as a bug rather than a rule.
+     *
+     * Ten megabytes leaves room for the 2500 px masters; the stored copy is
+     * brought down to ImageThumbnailer::MAIN_SIZE whatever arrives, so this
+     * governs the upload alone, never what the shop serves.
+     */
+    public const PHOTO_MAX_KB = 10240;
+
     public function authorize(): bool
     {
         return $this->user()?->isAdmin() === true;
@@ -62,9 +75,9 @@ class StoreProductRequest extends FormRequest
             'filter_label.*' => ['nullable', 'string', 'max:120'],
             'filter_value' => ['nullable', 'array'],
             'filter_value.*' => ['nullable', 'string', 'max:500'],
-            'image_file' => ['nullable', 'image', 'max:4096'],
+            'image_file' => ['nullable', 'image', 'max:'.self::PHOTO_MAX_KB],
             'gallery_images' => ['nullable', 'array'],
-            'gallery_images.*' => ['image', 'max:4096'],
+            'gallery_images.*' => ['image', 'max:'.self::PHOTO_MAX_KB],
             'remove_gallery_images' => ['nullable', 'array'],
             'remove_gallery_images.*' => ['integer'],
             'remove_main' => ['sometimes', 'boolean'],
@@ -87,7 +100,7 @@ class StoreProductRequest extends FormRequest
             'variants.*.supplier_product_url' => ['nullable', 'url', 'max:2048'],
             'variant_images' => ['nullable', 'array'],
             'variant_images.*' => ['nullable', 'array', 'max:'.count(ProductVariant::PHOTO_COLUMNS)],
-            'variant_images.*.*' => ['nullable', 'image', 'max:4096'],
+            'variant_images.*.*' => ['nullable', 'image', 'max:'.self::PHOTO_MAX_KB],
         ];
     }
 
