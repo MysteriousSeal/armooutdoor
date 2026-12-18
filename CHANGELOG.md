@@ -2,6 +2,14 @@
 
 All notable changes to this project since the initial commit are documented here, newest first.
 
+## 2026-12-18 · v1.81.8 · build YWSKQF
+
+### Admin
+
+- **The product list header also counts the photos at 1500 px or more,** beside the 1024 px figure, for example « 445 of 1,305 images at 1500 px · 34.100% ». 1024 px is this shop's own bar; 1500 px is the size Google Merchant Center recommends, above which a listing is shown in every format, and their coming requirement of 500 px is far below both. The same photos are counted the same way, the shorter side of the stored file deciding, so the two figures read against each other. Both come from one pass over the files: the figure already opens every photo of the active catalogue on each load of the list, and asking a second question about the same pixels must not open them again.
+
+**No migration.**
+
 ## 2026-11-20 · v1.81.7 · build FWIVWJ
 
 ### Admin
