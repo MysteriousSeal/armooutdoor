@@ -78,11 +78,38 @@ class ProductSharpPhotoKpiTest extends TestCase
         $this->assertStringContainsString('3 of 6 images at 1024 px · 50.000%', $this->header());
     }
 
+    public function test_the_recommended_bar_is_counted_over_the_same_photos(): void
+    {
+        // Google shows a listing in every format only above 1500 px, so the
+        // two bars answer different questions about the same files: of these
+        // four, three clear 1024 and one clears 1500.
+        $product = Product::factory()->create(['image' => $this->webp('cover', 1500, 1500)]);
+        ProductImage::create(['product_id' => $product->id, 'image' => $this->webp('just-under', 1408, 1408), 'sort_order' => 0]);
+        ProductImage::create(['product_id' => $product->id, 'image' => $this->webp('sharp-only', 1254, 1254), 'sort_order' => 1]);
+        ProductImage::create(['product_id' => $product->id, 'image' => $this->webp('old', 1000, 1000), 'sort_order' => 2]);
+
+        $header = $this->header();
+
+        $this->assertStringContainsString('3 of 4 images at 1024 px · 75.000%', $header);
+        $this->assertStringContainsString('1 of 4 images at 1500 px · 25.000%', $header);
+    }
+
+    public function test_the_recommended_bar_takes_the_shorter_side_too(): void
+    {
+        // Wide enough twice over, and still short of the bar.
+        Product::factory()->create(['image' => $this->webp('panorama', 2400, 1400)]);
+
+        $this->assertStringContainsString('0 of 1 images at 1500 px · 0.000%', $this->header());
+    }
+
     public function test_a_missing_file_counts_but_not_as_sharp(): void
     {
         Product::factory()->create(['image' => 'products/gone.webp']);
         Product::factory()->create(['image' => $this->webp('ok', 1500, 1500)]);
 
-        $this->assertStringContainsString('1 of 2 images at 1024 px · 50.000%', $this->header());
+        $header = $this->header();
+
+        $this->assertStringContainsString('1 of 2 images at 1024 px · 50.000%', $header);
+        $this->assertStringContainsString('1 of 2 images at 1500 px · 50.000%', $header);
     }
 }

@@ -456,13 +456,25 @@ class ProductController extends Controller
     private const SHARP_PHOTO_PX = 1024;
 
     /**
+     * Google Merchant Center's recommended size for a product photo. Their
+     * requirement is far lower (500 px from 31 January 2027), but a listing
+     * is only shown in every format above this, so it is the bar worth
+     * reading on the list rather than the one that merely avoids a refusal.
+     */
+    private const RECOMMENDED_PHOTO_PX = 1500;
+
+    /**
      * Every photo of the active products, counted one by one: the cover, the
-     * gallery and the photo slots of their active variants. A photo is sharp
-     * when its shorter side reaches SHARP_PHOTO_PX, read from the stored file,
-     * the size the shop serves. A missing file or a remote URL counts among
-     * the photos but not as sharp.
+     * gallery and the photo slots of their active variants, against both
+     * bars. A photo counts when its shorter side reaches them, read from the
+     * stored file, the size the shop serves. A missing file or a remote URL
+     * counts among the photos but under neither bar.
      *
-     * @return array{sharp: string, total: string, percent: string}
+     * Both figures come from one pass: reading a thousand files twice to
+     * answer two questions about the same pixels would double the cost of
+     * the page.
+     *
+     * @return array{sharp: string, recommended: string, total: string, percent: string, recommended_percent: string}
      */
     private function activeSharpPhotoStats(): array
     {
@@ -484,21 +496,34 @@ class ProductController extends Controller
 
         $paths = $query->pluck('path')->filter(fn (?string $path): bool => filled($path));
 
-        $sharp = $paths->filter(function (string $path): bool {
+        // The shorter side of each photo, or null when there is nothing to
+        // measure: a remote URL, or a path whose file has gone.
+        $shorterSides = $paths->map(function (string $path): ?int {
             if (str_starts_with($path, 'http')) {
-                return false;
+                return null;
             }
 
             $file = public_path('images/'.$path);
             $size = is_file($file) ? @getimagesize($file) : false;
 
-            return $size !== false && min($size[0], $size[1]) >= self::SHARP_PHOTO_PX;
-        })->count();
+            return $size === false ? null : min($size[0], $size[1]);
+        });
+
+        $total = $paths->count();
+        $reaching = fn (int $pixels): int => $shorterSides
+            ->filter(fn (?int $side): bool => $side !== null && $side >= $pixels)
+            ->count();
+
+        $sharp = $reaching(self::SHARP_PHOTO_PX);
+        $recommended = $reaching(self::RECOMMENDED_PHOTO_PX);
+        $share = fn (int $count): string => number_format($total > 0 ? $count / $total * 100 : 0, 3);
 
         return [
             'sharp' => number_format($sharp),
-            'total' => number_format($paths->count()),
-            'percent' => number_format($paths->isNotEmpty() ? $sharp / $paths->count() * 100 : 0, 3),
+            'recommended' => number_format($recommended),
+            'total' => number_format($total),
+            'percent' => $share($sharp),
+            'recommended_percent' => $share($recommended),
         ];
     }
 
