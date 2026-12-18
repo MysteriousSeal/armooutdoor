@@ -2,6 +2,16 @@
 
 All notable changes to this project since the initial commit are documented here, newest first.
 
+## 2026-12-18 · v1.81.9 · build POTNVC
+
+### Admin
+
+- **A photo refused for its weight says so in French.** Laravel picks that message from what it is measuring, and the line for a file was missing: the key itself went to the screen, « validation.max.file », wherever a photo was too heavy. The fallback language is French as well and there is no English catalogue, so nothing caught it. The four forms of `max` and `min` are written out now, along with what the same form can reach: a file that is not an image, a refused type, wrong dimensions, and an upload cut short by PHP before the rules ever run.
+
+- **Product photos may weigh up to 10 MB,** against 4 before. Photos now arrive at 2500 px from the retouching pass and a file that size passes four megabytes easily, while an article's cover was already allowed eight: the product photo, the largest thing uploaded here, had the tightest ceiling of all. The cover, the gallery and a variant's photo slots read one named limit instead of three numbers that drift apart. Nothing changes in what the shop serves: the stored copy is brought down to 1600 px whatever arrives.
+
+**No migration.** A photo above the server's own `upload_max_filesize` is still refused by PHP before it reaches these rules.
+
 ## 2026-12-18 · v1.81.8 · build YWSKQF
 
 ### Admin
